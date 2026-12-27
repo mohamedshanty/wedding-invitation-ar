@@ -179,12 +179,12 @@ export const invitation = {
     },
     // الرقصة الأولى: لقطة بعرض الشاشة بعد البرنامج. فعّلها بعد ما تحط الملفات الثلاثة
     firstDance: {
-      enabled: false,
+      enabled: true,
       titleAr: "رقصتنا الأولى",
       captionAr: "على أنغام الدفوف، بين أهلنا وأحبّتنا",
-      poster: "/media/moments/first-dance-poster.jpg",
-      mobile: "/media/moments/first-dance-mobile.mp4",
-      desktop: "/media/moments/first-dance-desktop.mp4",
+      poster: "/media/venue.jpg",
+      mobile: "/media/moments/venue-entrance-mobile.mp4",
+      desktop: "/media/moments/venue-entrance-desktop.mp4",
       alt: "العروسان يرقصان رقصتهما الأولى تحت أضواء القاعة",
       loop: true,
     },

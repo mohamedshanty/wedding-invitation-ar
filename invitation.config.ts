@@ -193,7 +193,7 @@ export const invitation = {
     },
     // الرقصة الأولى: لقطة بعرض الشاشة بعد البرنامج. فعّلها بعد ما تحط الملفات الثلاثة
     firstDance: {
-      enabled: false,
+      enabled: true,
       titleAr: "رقصتنا الأولى",
       captionAr: "على أنغام الدفوف، بين أهلنا وأحبّتنا",
       poster: "/media/moments/first-dance-poster.jpg",
@@ -206,7 +206,7 @@ export const invitation = {
        * لما تكون enabled بتاخد مكان الفيديو. الصور: 001.webp لـ048.webp بكل مجلد. التفاصيل بملف docs/moments.md.
        */
       frames: {
-        enabled: false,
+        enabled: true,
         count: 48,
         mobile: "/media/moments/dance/mobile/{n}.webp",
         desktop: "/media/moments/dance/desktop/{n}.webp",

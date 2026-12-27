@@ -40,3 +40,29 @@ ffmpeg -i input.mp4 -t 6 -vf "scale=1280:720" -c:v libx264 -preset slow -crf 27 
 ffmpeg -i input-vertical.mp4 -t 6 -vf "scale=720:1280" -c:v libx264 -preset slow -crf 28 -an -movflags +faststart first-dance-mobile.mp4
 ffmpeg -i first-dance-desktop.mp4 -frames:v 1 -q:v 4 first-dance-poster.jpg
 ```
+
+## الرقصة اللي بتتبع الماوس (أفضل جودة)
+
+بدل الفيديو، الموقع بيقدر يعرض الرقصة كسلسلة 48 صورة. مكان الماوس بيختار الصورة، فالعروسين بيلفّوا ويرقصوا مع حركة الإيد، وعلى الجوال بالسحب بالإصبع أو ميلان الجوال (أندرويد). بدون حركة بيرقصوا لحالهم بهدوء.
+
+ليش صور وأحسن من فيديو؟ الفيديو لما ترجعه لقدّام وورا بيتقطّع وبتبين جودته سيئة، الصور كل وحدة كاملة بجودتها.
+
+### برومبت الفيديو (image to video، من نفس صورة البداية فوق)
+
+```
+Locked-off camera, no camera movement. The bride and groom slowly turn together in place in a gentle first-dance spin, rotating about a quarter turn to the left over the whole clip, smooth and continuous, at a constant slow speed. Her gown and veil flow softly with the turn. Candle flames flicker gently, gold dust drifts slowly. No cuts, no zoom, no people entering, constant lighting. 6 seconds.
+```
+
+مهم: الكاميرا ثابتة، والحركة بطيئة ومستمرة باتجاه واحد، عشان الماوس يمشي فيها يمين وشمال بنعومة.
+
+### تحويل الفيديو لصور
+
+اعمل نسختين من الفيديو (طولية 9:16 وعرضية 16:9) وشغّل:
+
+```
+bash scripts/make-dance-frames.sh dance-vertical.mp4 dance-horizontal.mp4
+```
+
+بيطلع 48 صورة لكل شاشة بمجلد `public/media/moments/dance/` وصورة البداية `first-dance-poster.jpg`. الحجم تقريبًا 1.5 لـ2.5 ميغا لكل شاشة، وبتنزل بالتدريج لما الضيف يقرب من القسم.
+
+بعدها بملف `invitation.config.ts` بقسم `firstDance`: خلّي `enabled: true` و`frames.enabled: true`.

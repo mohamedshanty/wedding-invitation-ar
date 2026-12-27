@@ -82,18 +82,22 @@ export function createRingsScene(canvas: HTMLCanvasElement, opts: { idle: boolea
 
   const rig = new THREE.Group();
   rig.add(groom, bride);
-  scene.add(rig);
+  // على شاشة طولية (جوال) القصة كلها بتلف 90 درجة، فالخاتمين بيجوا من فوق ومن تحت بدل اليمين والشمال
+  const frame = new THREE.Group();
+  frame.add(rig);
+  scene.add(frame);
 
   // أوضاع البداية والنهاية لكل خاتم
   const qa0 = new THREE.Quaternion().setFromEuler(new THREE.Euler(1.25, 0.3, 0.2));
   const qa1 = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, 0));
   const qb0 = new THREE.Quaternion().setFromEuler(new THREE.Euler(-1.1, -0.4, -0.3));
   const qb1 = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0));
-  const pa0 = new THREE.Vector3(-2.3, 0.35, 0);
+  const pa0 = new THREE.Vector3(-1.9, 0.3, 0);
   const pa1 = new THREE.Vector3(-R * 0.48, 0, 0);
-  const pb0 = new THREE.Vector3(2.3, -0.35, 0);
+  const pb0 = new THREE.Vector3(1.9, -0.3, 0);
   const pb1 = new THREE.Vector3(R * 0.48, 0, 0);
   const tmpQ = new THREE.Quaternion();
+  const tmpA = new THREE.Vector3();
   const spinQ = new THREE.Quaternion();
   const axisX = new THREE.Vector3(1, 0, 0);
 
@@ -103,29 +107,33 @@ export function createRingsScene(canvas: HTMLCanvasElement, opts: { idle: boolea
 
   const apply = () => {
     const p = progress;
+    const narrow = camera.aspect < 0.8;
+    const spread = narrow ? 1.35 / 1.9 : 1;
     const come = ease(range(p, 0.08, 0.55)); // بيقربوا وبيتشابكوا
     const turn = ease(range(p, 0.5, 0.95)); // المشهد بيلف وبيقرّب
 
     // كل خاتم بيلف حول نفسه قبل ما يتشابكوا، وبيهدى كل ما قربوا
     const selfSpin = (1 - come) * (p * 7 + idleAngle);
 
-    groom.position.lerpVectors(pa0, pa1, come);
+    tmpA.copy(pa0).multiplyScalar(spread);
+    groom.position.lerpVectors(tmpA, pa1, come);
     tmpQ.slerpQuaternions(qa0, qa1, come);
     spinQ.setFromAxisAngle(axisX, selfSpin);
     groom.quaternion.copy(tmpQ).multiply(spinQ);
 
-    bride.position.lerpVectors(pb0, pb1, come);
+    tmpA.copy(pb0).multiplyScalar(spread);
+    bride.position.lerpVectors(tmpA, pb1, come);
     tmpQ.slerpQuaternions(qb0, qb1, come);
     spinQ.setFromAxisAngle(axisX, -selfSpin * 0.8);
     bride.quaternion.copy(tmpQ).multiply(spinQ);
 
     rig.rotation.set(0.35 + turn * 0.25, turn * Math.PI * 1.15 + idleAngle * 0.15, -0.12 * turn);
 
-    const narrow = camera.aspect < 0.8;
-    const far = narrow ? 9.2 : 7.2;
-    const near = narrow ? 6.6 : 5.2;
+    frame.rotation.z = narrow ? Math.PI / 2 : 0;
+    const far = narrow ? 12 : 7.2;
+    const near = narrow ? 10 : 5.6;
     camera.position.set(0, 0.25, far + (near - far) * turn);
-    camera.lookAt(0, 0, 0);
+    camera.lookAt(0, narrow ? -0.25 : 0, 0);
     renderer.render(scene, camera);
   };
 

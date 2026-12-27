@@ -6,6 +6,7 @@ import { eventEnd, eventStart } from "@/lib/dates";
 import Reveal, { SectionTitle, useInView } from "./Reveal";
 import { prefersReducedMotion, useScrollProgress } from "./useScroll";
 import LoopVideo from "./LoopVideo";
+import DanceScrub from "./DanceScrub";
 
 /** لقطة الرقصة الأولى: فيديو بعرض الشاشة مع عنوان فوقه، بيتحرك شوي مع السكرول */
 export function FirstDance() {
@@ -16,17 +17,26 @@ export function FirstDance() {
     if (innerRef.current) innerRef.current.style.transform = `scale(${1.12 - p * 0.12})`;
     if (textRef.current) textRef.current.style.transform = `translate3d(0, ${(0.5 - p) * 40}px, 0)`;
   }, { start: 1, end: -0.2 });
-  if (!m.enabled) return null;
+  const [touch, setTouch] = useState(false);
+  useEffect(() => { setTouch(window.matchMedia("(pointer: coarse)").matches); }, []);
+  if (!m.enabled && !m.frames.enabled) return null;
   return (
     <section ref={ref} className="relative h-[88svh] min-h-[520px] overflow-hidden bg-[#1a0207]">
       <div ref={innerRef} className="absolute inset-0 will-change-transform">
-        <LoopVideo poster={m.poster} mobile={m.mobile} desktop={m.desktop} alt={m.alt} loop={m.loop} className="h-full w-full" />
+        {m.frames.enabled ? (
+          <DanceScrub frames={m.frames} poster={m.poster} alt={m.alt} />
+        ) : (
+          <LoopVideo poster={m.poster} mobile={m.mobile} desktop={m.desktop} alt={m.alt} loop={m.loop} className="h-full w-full" />
+        )}
       </div>
-      <div className="absolute inset-0 bg-gradient-to-b from-[#1a0207]/70 via-transparent to-[#1a0207]/85" aria-hidden />
-      <div ref={textRef} className="absolute inset-x-0 bottom-[12%] px-6 text-center will-change-transform">
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#1a0207]/70 via-transparent to-[#1a0207]/85" aria-hidden />
+      <div ref={textRef} className="pointer-events-none absolute inset-x-0 bottom-[12%] px-6 text-center will-change-transform">
         <Reveal>
           <h2 className="gold-glow font-display text-5xl font-bold text-[#f6e3bb] sm:text-6xl">{m.titleAr}</h2>
           <p className="mt-3 text-lg text-ivory/90">{m.captionAr}</p>
+          {m.frames.enabled && (
+            <p className="mt-4 text-sm tracking-wide text-gold/80">{touch ? m.frames.hintTouch : m.frames.hintDesktop}</p>
+          )}
         </Reveal>
       </div>
     </section>

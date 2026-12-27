@@ -201,6 +201,18 @@ export const invitation = {
       desktop: "/media/moments/first-dance-desktop.mp4",
       alt: "العروسان يرقصان رقصتهما الأولى تحت أضواء القاعة",
       loop: true,
+      /**
+       * بديل أحلى من الفيديو: سلسلة صور بتتحرك مع الماوس (وبالسحب على الجوال).
+       * لما تكون enabled بتاخد مكان الفيديو. الصور: 001.webp لـ048.webp بكل مجلد. التفاصيل بملف docs/moments.md.
+       */
+      frames: {
+        enabled: false,
+        count: 48,
+        mobile: "/media/moments/dance/mobile/{n}.webp",
+        desktop: "/media/moments/dance/desktop/{n}.webp",
+        hintDesktop: "حرّكوا الماوس… ويرقصان",
+        hintTouch: "اسحبوا بإصبعكم… ويرقصان",
+      },
     },
   },
 

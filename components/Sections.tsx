@@ -14,23 +14,26 @@ export function FirstDance() {
   const innerRef = useRef<HTMLDivElement>(null);
   const textRef = useRef<HTMLDivElement>(null);
   const ref = useScrollProgress<HTMLElement>((p) => {
-    if (innerRef.current) innerRef.current.style.transform = `scale(${1.12 - p * 0.12})`;
-    if (textRef.current) textRef.current.style.transform = `translate3d(0, ${(0.5 - p) * 40}px, 0)`;
+    if (innerRef.current) innerRef.current.style.transform = `scale(${1.06 - p * 0.06})`;
+    if (textRef.current) textRef.current.style.transform = `translate3d(0, ${(0.5 - p) * 16}px, 0)`;
   }, { start: 1, end: -0.2 });
   const [touch, setTouch] = useState(false);
   useEffect(() => { setTouch(window.matchMedia("(pointer: coarse)").matches); }, []);
   if (!m.enabled && !m.frames.enabled) return null;
   return (
-    <section ref={ref} className="relative h-[88svh] min-h-[520px] overflow-hidden bg-[#1a0207]">
-      <div ref={innerRef} className="absolute inset-0 will-change-transform">
-        {m.frames.enabled ? (
-          <DanceScrub frames={m.frames} poster={m.poster} alt={m.alt} />
-        ) : (
-          <LoopVideo poster={m.poster} mobile={m.mobile} desktop={m.desktop} alt={m.alt} loop={m.loop} className="h-full w-full" />
-        )}
+    <section ref={ref} className="relative overflow-hidden bg-[#1a0207]">
+      {/* الصورة فوق والكلام تحتها بشريط غامق، عشان العنوان ما يمر على العروسين أو ذيل الفستان بأي شاشة */}
+      <div className="relative h-[66svh] min-h-[360px] overflow-hidden md:h-[min(56.25vw,74svh)]">
+        <div ref={innerRef} className="absolute inset-0 origin-[50%_30%] will-change-transform">
+          {m.frames.enabled ? (
+            <DanceScrub frames={m.frames} poster={m.poster} alt={m.alt} />
+          ) : (
+            <LoopVideo poster={m.poster} mobile={m.mobile} desktop={m.desktop} alt={m.alt} loop={m.loop} className="h-full w-full" />
+          )}
+        </div>
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#1a0207]/70 via-transparent via-60% to-[#1a0207]" aria-hidden />
       </div>
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#1a0207]/70 via-transparent to-[#1a0207]/85" aria-hidden />
-      <div ref={textRef} className="pointer-events-none absolute inset-x-0 bottom-[5%] px-6 text-center will-change-transform">
+      <div ref={textRef} className="pointer-events-none relative px-6 pb-14 pt-5 text-center will-change-transform sm:pb-16">
         <Reveal>
           <h2 className="gold-glow font-display text-5xl font-bold text-[#f6e3bb] sm:text-6xl">{m.titleAr}</h2>
           <p className="mt-3 text-lg text-ivory/90">{m.captionAr}</p>

@@ -76,7 +76,7 @@ export default function Letter() {
       // الكرت ما بيبين تحت الظرف، وما بيبين أبدًا والغطا مسكّر
       const below = Math.max(0, card.offsetTop + cardY + Hc - (envTop + He) + 4);
       card.style.clipPath = `inset(0 0 ${below}px 0)`;
-      card.style.visibility = closed > 0.4 ? "visible" : "hidden";
+      card.style.opacity = closed > 0.4 ? "1" : "0";
       if (sealRef.current) {
         sealRef.current.style.opacity = String(1 - seal);
         sealRef.current.style.transform = `translate(-50%, -50%) scale(${1 + seal * 0.18})`;
@@ -115,7 +115,7 @@ export default function Letter() {
   }, []);
 
   return (
-    <section ref={sectionRef} className="relative overflow-clip py-16 sm:py-24">
+    <section ref={sectionRef} data-hide-cta className="relative overflow-clip py-16 sm:py-24">
       <div ref={bgRef} className="absolute inset-0 will-change-transform" aria-hidden>
         <picture>
           <source media="(min-width: 768px)" srcSet={media.letterBgDesktop} />

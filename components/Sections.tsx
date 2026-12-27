@@ -30,7 +30,7 @@ export function FirstDance() {
         )}
       </div>
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#1a0207]/70 via-transparent to-[#1a0207]/85" aria-hidden />
-      <div ref={textRef} className="pointer-events-none absolute inset-x-0 bottom-[12%] px-6 text-center will-change-transform">
+      <div ref={textRef} className="pointer-events-none absolute inset-x-0 bottom-[5%] px-6 text-center will-change-transform">
         <Reveal>
           <h2 className="gold-glow font-display text-5xl font-bold text-[#f6e3bb] sm:text-6xl">{m.titleAr}</h2>
           <p className="mt-3 text-lg text-ivory/90">{m.captionAr}</p>

@@ -21,7 +21,7 @@ export function FirstDance() {
   useEffect(() => { setTouch(window.matchMedia("(pointer: coarse)").matches); }, []);
   if (!m.enabled && !m.frames.enabled) return null;
   return (
-    <section ref={ref} className="relative overflow-hidden bg-[#1a0207]">
+    <section ref={ref} data-hide-cta className="relative overflow-hidden bg-[#1a0207]">
       {/* الصورة فوق والكلام تحتها بشريط غامق، عشان العنوان ما يمر على العروسين أو ذيل الفستان بأي شاشة */}
       <div className="relative h-[66svh] min-h-[360px] overflow-hidden md:h-[min(56.25vw,74svh)]">
         <div ref={innerRef} className="absolute inset-0 origin-[50%_30%] will-change-transform">

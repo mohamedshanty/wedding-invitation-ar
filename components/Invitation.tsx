@@ -11,7 +11,7 @@ import { LaceEdge } from "./Reveal";
 
 export default function Invitation() {
   const [opened, setOpened] = useState(false);
-  const [rsvpVisible, setRsvpVisible] = useState(false);
+  const [ctaShown, setCtaShown] = useState(false);
   const rsvpWrapRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -20,13 +20,38 @@ export default function Invitation() {
     return () => document.body.classList.remove("locked");
   }, [opened]);
 
+  // زر "أكّد حضورك" العائم: بيبين بعد الهيرو، وبيختفي فوق التقويم ونموذج الرد،
+  // وبيختفي وإنت نازل بسرعة، وبيرجع لما تطلع لفوق أو توقف السكرول.
   useEffect(() => {
-    const el = rsvpWrapRef.current;
-    if (!el) return;
-    const io = new IntersectionObserver((e) => setRsvpVisible(e[0].isIntersecting), { threshold: 0.12 });
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
+    if (!opened) return;
+    const blockers = new Set<Element>();
+    const targets = [...document.querySelectorAll("[data-hide-cta]")];
+    if (rsvpWrapRef.current) targets.push(rsvpWrapRef.current);
+    let overBlocker = false;
+    let scrollingDown = false;
+    let lastY = window.scrollY;
+    let idle: ReturnType<typeof setTimeout> | undefined;
+    const update = () => {
+      const pastHero = window.scrollY > window.innerHeight * 0.6;
+      setCtaShown(pastHero && !overBlocker && !scrollingDown);
+    };
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => (e.isIntersecting ? blockers.add(e.target) : blockers.delete(e.target)));
+      overBlocker = blockers.size > 0;
+      update();
+    }, { rootMargin: "0px 0px -12% 0px" });
+    targets.forEach((t) => io.observe(t));
+    const onScroll = () => {
+      const y = window.scrollY;
+      if (Math.abs(y - lastY) > 6) { scrollingDown = y > lastY; lastY = y; }
+      clearTimeout(idle);
+      idle = setTimeout(() => { scrollingDown = false; update(); }, 700);
+      update();
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    update();
+    return () => { io.disconnect(); window.removeEventListener("scroll", onScroll); clearTimeout(idle); };
+  }, [opened]);
 
   const onOpened = useCallback(() => setOpened(true), []);
 
@@ -49,9 +74,9 @@ export default function Invitation() {
       <LaceEdge />
       <Countdown />
 
-      {invitation.rsvp.enabled && opened && !rsvpVisible && (
-        <a href="#rsvp"
-          className="fade-up fixed bottom-4 left-1/2 z-40 -translate-x-1/2 rounded-full bg-gold px-6 py-2.5 text-[.95rem] font-semibold text-[#2b0410] shadow-[0_18px_38px_rgba(0,0,0,.55)] transition hover:brightness-110 focus:outline-none focus:ring-2 focus:ring-gold/80"
+      {invitation.rsvp.enabled && opened && (
+        <a href="#rsvp" aria-hidden={!ctaShown} tabIndex={ctaShown ? 0 : -1}
+          className={`float-cta fixed bottom-4 ${ctaShown ? "" : "hide"} left-1/2 z-40 -translate-x-1/2 rounded-full bg-gold px-6 py-2.5 text-[.95rem] font-semibold text-[#2b0410] shadow-[0_18px_38px_rgba(0,0,0,.55)] transition hover:brightness-110 focus:outline-none focus:ring-2 focus:ring-gold/80`}
           style={{ marginBottom: "env(safe-area-inset-bottom)" }}>
           {invitation.rsvp.copy.floatingButton}
         </a>

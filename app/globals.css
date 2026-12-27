@@ -30,6 +30,8 @@ body.locked { overflow: hidden; height: 100svh; }
 .reveal-tilt.in { transform: rotate(-.6deg); }
 
 /* الغلاف والهيرو */
+@keyframes heroLine { from { opacity: 0; transform: translateY(22px); filter: blur(6px); } to { opacity: 1; transform: none; filter: blur(0); } }
+.hero-in .hero-line { animation: heroLine 1.1s cubic-bezier(.22,1,.36,1) both; }
 @keyframes breathe { 0%,100% { transform: scale(1); } 50% { transform: scale(1.045); } }
 .breathe { animation: breathe 3.2s ease-in-out infinite; }
 @keyframes cue { 0%,100% { transform: translateY(0); opacity: .9; } 50% { transform: translateY(8px); opacity: .45; } }
@@ -41,10 +43,10 @@ body.locked { overflow: hidden; height: 100svh; }
 
 /* الظرف */
 .envelope-scene { perspective: 1200px; }
-.letter-rise { transform: translateY(16%) ; opacity: .25; transition: transform 1.5s cubic-bezier(.22,1,.36,1) .25s, opacity 1s ease .25s; }
-.in .letter-rise, .letter-rise.in { transform: translateY(0); opacity: 1; }
-.flap-open { transform-origin: top center; transform: rotateX(0deg); transition: transform 1.2s cubic-bezier(.22,1,.36,1); }
-.in .flap-open { transform: rotateX(38deg); }
+.envelope-scene { transform-style: flat; }
+/* الحركة كلها بالجافاسكربت مع السكرول، فما في transitions هون */
+.flap-closed { transform-origin: top center; backface-visibility: hidden; will-change: transform; }
+.flap-open { transform-origin: bottom center; backface-visibility: hidden; will-change: transform; transform: rotateX(-90deg); visibility: hidden; }
 
 /* التقويم القلّاب */
 .cal-scene { perspective: 1400px; }
@@ -52,6 +54,23 @@ body.locked { overflow: hidden; height: 100svh; }
 .cal-page.flipped { transform: rotateX(-102deg); opacity: 0; pointer-events: none; }
 @keyframes ringDraw { from { transform: scale(1.5) rotate(-8deg); opacity: 0; } to { transform: scale(1) rotate(-3deg); opacity: 1; } }
 .day-ring { animation: ringDraw .7s cubic-bezier(.22,1,.36,1) both; }
+
+/* عناوين الأقسام: كلمة كلمة، والفاصل بيترسم */
+.title-word { display: inline-block; opacity: 0; transform: translateY(.5em); filter: blur(4px); transition: opacity .8s ease, transform .9s cubic-bezier(.22,1,.36,1), filter .8s ease; }
+.in .title-word { opacity: 1; transform: none; filter: blur(0); }
+.title-rule { transform: scaleX(0); transition: transform 1.1s cubic-bezier(.22,1,.36,1) .35s; }
+.in .title-rule { transform: scaleX(1); }
+
+/* البرنامج: خط ذهبي بيترسم، والبنود بتدخل من الجنب */
+.sched-line { transform-origin: top center; transform: scaleY(0); will-change: transform; }
+.sched-item { opacity: 0; transform: translateX(28px); transition: opacity .8s ease, transform .9s cubic-bezier(.22,1,.36,1); }
+.sched-item.in { opacity: 1; transform: none; }
+.sched-dot { transition: background-color .6s ease .2s, box-shadow .6s ease .2s; }
+.sched-item.in .sched-dot { background-color: var(--gold); box-shadow: 0 0 0 5px rgba(217,180,124,.18), 0 0 16px rgba(217,180,124,.55); }
+
+/* زر الرد العائم */
+.float-cta { transition: opacity .45s ease, transform .55s cubic-bezier(.22,1,.36,1); }
+.float-cta.hide { opacity: 0; transform: translate(-50%, 140%); pointer-events: none; }
 
 /* نموذج */
 .field { @apply w-full rounded-xl border border-[#8f1426]/25 bg-white/60 px-4 py-3 text-[#3d0a14] placeholder:text-[#3d0a14]/40 outline-none transition focus:border-[#8f1426]/70 focus:ring-2 focus:ring-[#d9b47c]/50; }
@@ -62,6 +81,9 @@ details.faq[open] .faq-plus { transform: rotate(45deg); }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .reveal, .letter-rise, .cal-page, .flap-open { transition: none !important; opacity: 1 !important; transform: none !important; }
-  .breathe, .scroll-cue, .listening, .fade-up, .day-ring { animation: none !important; }
+  .reveal, .title-word, .title-rule, .sched-item, .sched-line { transition: none !important; opacity: 1 !important; transform: none !important; filter: none !important; }
+  .flap-closed { visibility: hidden !important; }
+  .flap-open { visibility: visible !important; transform: none !important; }
+  .breathe, .scroll-cue, .listening, .fade-up, .day-ring, .hero-in .hero-line { animation: none !important; }
+  .float-cta { transition: none !important; }
 }

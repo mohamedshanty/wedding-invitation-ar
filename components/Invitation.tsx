@@ -5,7 +5,7 @@ import Cover from "./Cover";
 import Hero from "./Hero";
 import Letter from "./Letter";
 import SaveTheDate from "./SaveTheDate";
-import RingsStory from "./RingsStory";
+import RingsJourney, { RingsPromise } from "./RingsJourney";
 import Rsvp from "./Rsvp";
 import { Countdown, DressCode, Faq, FirstDance, Schedule, Venue, Wishes } from "./Sections";
 import { LaceEdge } from "./Reveal";
@@ -62,7 +62,6 @@ export default function Invitation() {
       <Hero opened={opened} />
       <LaceEdge />
       <Letter />
-      <RingsStory />
       <LaceEdge flip />
       <SaveTheDate />
       <Schedule />
@@ -76,6 +75,8 @@ export default function Invitation() {
       <Faq />
       <LaceEdge />
       <Countdown />
+      <RingsPromise id="rings-promise" />
+      <RingsJourney opened={opened} finaleId="rings-promise" />
 
       {invitation.rsvp.enabled && opened && (
         <a href="#rsvp" aria-hidden={!ctaShown} tabIndex={ctaShown ? 0 : -1}

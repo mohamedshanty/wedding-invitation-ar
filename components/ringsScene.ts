@@ -28,13 +28,27 @@ function bandGeometry(radius: number, width: number, thickness: number, seg = 16
   return g;
 }
 
+export type RingsState = {
+  /** تقدّم الصفحة كلها من 0 لـ1 */
+  page: number;
+  /** تقدّم قسم الوعد بآخر الصفحة من 0 لـ1 */
+  finale: number;
+  /** إخفاء الرحلة (مع تقليل الحركة): الخاتمين بيبينوا بس بالنهاية */
+  journey: boolean;
+};
+
 export type RingsScene = {
-  setProgress: (p: number) => void;
+  set: (s: RingsState) => void;
   tick: (timeMs: number) => void;
   resize: () => void;
   dispose: () => void;
 };
 
+/**
+ * رحلة الخاتمين على طول الصفحة:
+ * كل خاتم على طرف من الشاشة (نصه برّا)، بيطلع وبينزل وبيتقلّب مع السكرول بدون ما يغطي الكلام.
+ * بقسم الوعد بآخر الصفحة بيقربوا من النص، بيكبروا وبيتشابكوا، والمشهد بيلف بهدوء.
+ */
 export function createRingsScene(canvas: HTMLCanvasElement, opts: { idle: boolean }): RingsScene {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
@@ -47,9 +61,13 @@ export function createRingsScene(canvas: HTMLCanvasElement, opts: { idle: boolea
   const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
   scene.environment = envTex;
 
-  const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 50);
+  const FOV = 32;
+  const DIST = 10;
+  const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 60);
+  camera.position.set(0, 0, DIST);
+  camera.lookAt(0, 0, 0);
+  const halfH = DIST * Math.tan(THREE.MathUtils.degToRad(FOV / 2));
 
-  // ضو دافي من فوق، وضو عنابي من ورا عشان الحواف
   const key = new THREE.DirectionalLight(0xfff1d6, 2.2);
   key.position.set(3, 5, 4);
   scene.add(key);
@@ -62,10 +80,8 @@ export function createRingsScene(canvas: HTMLCanvasElement, opts: { idle: boolea
   const diamond = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0, roughness: 0, envMapIntensity: 3.2, flatShading: true });
 
   const R = 1;
-  // خاتم العريس: عريض
   const groomGeo = bandGeometry(R, 0.42, 0.16);
   const groom = new THREE.Mesh(groomGeo, yellowGold);
-  // خاتم العروس: أرفع، مع فص
   const brideGeo = bandGeometry(R * 0.9, 0.26, 0.13);
   const bride = new THREE.Group();
   bride.add(new THREE.Mesh(brideGeo, roseGold));
@@ -80,60 +96,94 @@ export function createRingsScene(canvas: HTMLCanvasElement, opts: { idle: boolea
   prong.rotation.z = Math.PI / 2;
   bride.add(stone, prong);
 
+  // كل خاتم بإطار خاص فيه (مكانه وحجمه على الشاشة)، وجوّا الإطار دورانه
+  const gHolder = new THREE.Group();
+  gHolder.add(groom);
+  const bHolder = new THREE.Group();
+  bHolder.add(bride);
+  // بالنهاية الخاتمين بيتجمعوا بـ rig واحد بيلف
   const rig = new THREE.Group();
-  rig.add(groom, bride);
-  // على شاشة طولية (جوال) القصة كلها بتلف 90 درجة، فالخاتمين بيجوا من فوق ومن تحت بدل اليمين والشمال
-  const frame = new THREE.Group();
-  frame.add(rig);
-  scene.add(frame);
+  rig.add(gHolder, bHolder);
+  scene.add(rig);
 
-  // أوضاع البداية والنهاية لكل خاتم
-  const qa0 = new THREE.Quaternion().setFromEuler(new THREE.Euler(1.25, 0.3, 0.2));
-  const qa1 = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, 0));
-  const qb0 = new THREE.Quaternion().setFromEuler(new THREE.Euler(-1.1, -0.4, -0.3));
-  const qb1 = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0));
-  const pa0 = new THREE.Vector3(-1.9, 0.3, 0);
-  const pa1 = new THREE.Vector3(-R * 0.48, 0, 0);
-  const pb0 = new THREE.Vector3(1.9, -0.3, 0);
-  const pb1 = new THREE.Vector3(R * 0.48, 0, 0);
-  const tmpQ = new THREE.Quaternion();
-  const tmpA = new THREE.Vector3();
-  const spinQ = new THREE.Quaternion();
+  // وضع التشابك (نفس اللي اتفحص قبل: ما في تصادم بين الحلقتين)
+  const qLinkA = new THREE.Quaternion();
+  const qLinkB = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0));
+  const linkA = new THREE.Vector3(-R * 0.48, 0, 0);
+  const linkB = new THREE.Vector3(R * 0.48, 0, 0);
+
+  const qEdgeA = new THREE.Quaternion().setFromEuler(new THREE.Euler(1.2, 0.4, 0.2));
+  const qEdgeB = new THREE.Quaternion().setFromEuler(new THREE.Euler(-1.1, -0.4, -0.3));
+  const qTmp = new THREE.Quaternion();
+  const qSpin = new THREE.Quaternion();
   const axisX = new THREE.Vector3(1, 0, 0);
+  const axisY = new THREE.Vector3(0, 1, 0);
+  const edgeA = new THREE.Vector3();
+  const edgeB = new THREE.Vector3();
+  const tmpV = new THREE.Vector3();
 
-  let progress = 0;
-  let lastT = 0;
+  let state: RingsState = { page: 0, finale: 0, journey: true };
   let idleAngle = 0;
+  let lastT = 0;
 
   const apply = () => {
-    const p = progress;
-    const narrow = camera.aspect < 0.8;
-    const spread = narrow ? 1.35 / 1.9 : 1;
-    const come = ease(range(p, 0.08, 0.55)); // بيقربوا وبيتشابكوا
-    const turn = ease(range(p, 0.5, 0.95)); // المشهد بيلف وبيقرّب
+    const { page, finale, journey } = state;
+    const aspect = camera.aspect;
+    const halfW = halfH * aspect;
+    const minHalf = Math.min(halfW, halfH);
+    const narrow = aspect < 0.8;
 
-    // كل خاتم بيلف حول نفسه قبل ما يتشابكوا، وبيهدى كل ما قربوا
-    const selfSpin = (1 - come) * (p * 7 + idleAngle);
+    // حجم الخاتم وهو ماشي: صغير على الطرف. وبالنهاية: أكبر بالنص
+    const sEdge = minHalf * (narrow ? 0.3 : 0.22);
+    const sEnd = minHalf * (narrow ? 0.42 : 0.5);
+    const come = ease(range(finale, 0.05, 0.75));
+    const turn = ease(range(finale, 0.5, 1));
 
-    tmpA.copy(pa0).multiplyScalar(spread);
-    groom.position.lerpVectors(tmpA, pa1, come);
-    tmpQ.slerpQuaternions(qa0, qa1, come);
-    spinQ.setFromAxisAngle(axisX, selfSpin);
-    groom.quaternion.copy(tmpQ).multiply(spinQ);
+    // على الجوال: الخاتم على حافة الشاشة ونصه برّا. على الشاشات العريضة: بالهامش جنب الكلام
+    const wave = page * Math.PI * 2 * 2.5;
+    const edgeX = aspect < 1.1 ? halfW + sEdge * 0.25 : halfW - sEdge * 1.5;
+    edgeA.set(-edgeX, Math.sin(wave) * halfH * 0.45 + halfH * 0.1, 0);
+    edgeB.set(edgeX, Math.sin(wave + Math.PI * 0.8) * halfH * 0.45 - halfH * 0.1, 0);
 
-    tmpA.copy(pb0).multiplyScalar(spread);
-    bride.position.lerpVectors(tmpA, pb1, come);
-    tmpQ.slerpQuaternions(qb0, qb1, come);
-    spinQ.setFromAxisAngle(axisX, -selfSpin * 0.8);
-    bride.quaternion.copy(tmpQ).multiply(spinQ);
+    // وين بيلتقوا بالنهاية: فوق نص الشاشة شوي، والكلام تحتهم
+    const meetY = halfH * (narrow ? 0.28 : 0.26);
+    const s = sEdge + (sEnd - sEdge) * come;
 
-    rig.rotation.set(0.35 + turn * 0.25, turn * Math.PI * 1.15 + idleAngle * 0.15, -0.12 * turn);
+    // دوران كل خاتم: بيتقلّب مع السكرول، وبيهدى كل ما قربوا
+    const tumble = page * Math.PI * 10;
+    qSpin.setFromAxisAngle(axisX, tumble * (1 - come));
+    qTmp.setFromAxisAngle(axisY, page * Math.PI * 3 * (1 - come));
+    groom.quaternion.copy(qTmp).multiply(qSpin);
+    qSpin.setFromAxisAngle(axisX, -tumble * 0.8 * (1 - come));
+    qTmp.setFromAxisAngle(axisY, -page * Math.PI * 2.4 * (1 - come));
+    bride.quaternion.copy(qTmp).multiply(qSpin);
 
-    frame.rotation.z = narrow ? Math.PI / 2 : 0;
-    const far = narrow ? 12 : 7.2;
-    const near = narrow ? 10 : 5.6;
-    camera.position.set(0, 0.25, far + (near - far) * turn);
-    camera.lookAt(0, narrow ? -0.25 : 0, 0);
+    // الإطارات: من الطرف لمكان التشابك
+    gHolder.quaternion.slerpQuaternions(qEdgeA, qLinkA, come);
+    bHolder.quaternion.slerpQuaternions(qEdgeB, qLinkB, come);
+    tmpV.copy(linkA).multiplyScalar(s);
+    gHolder.position.lerpVectors(edgeA, tmpV.setY(tmpV.y + meetY), come);
+    tmpV.copy(linkB).multiplyScalar(s);
+    bHolder.position.lerpVectors(edgeB, tmpV.setY(tmpV.y + meetY), come);
+    gHolder.scale.setScalar(s);
+    bHolder.scale.setScalar(s);
+
+    // بالنهاية المشهد كله بيلف حول نقطة الالتقاء
+    rig.position.set(0, 0, 0);
+    rig.rotation.set(0, 0, 0);
+    if (turn > 0) {
+      // نلف حول محور عمودي ماراً بنقطة الالتقاء
+      const ang = turn * Math.PI * 1.15 + idleAngle;
+      const tilt = 0.35 * turn;
+      rig.position.set(0, meetY, 0);
+      rig.rotation.set(tilt, ang, -0.12 * turn);
+      gHolder.position.y -= meetY;
+      bHolder.position.y -= meetY;
+    }
+
+    const show = journey || come > 0;
+    gHolder.visible = show;
+    bHolder.visible = show;
     renderer.render(scene, camera);
   };
 
@@ -149,15 +199,15 @@ export function createRingsScene(canvas: HTMLCanvasElement, opts: { idle: boolea
   resize();
 
   return {
-    setProgress(p) {
-      progress = clamp01(p);
+    set(next) {
+      state = next;
       apply();
     },
     tick(t) {
       if (!opts.idle) return;
       const dt = lastT ? Math.min(64, t - lastT) : 16;
       lastT = t;
-      idleAngle += dt * 0.00025;
+      idleAngle += dt * 0.0003;
       apply();
     },
     resize,

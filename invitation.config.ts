@@ -163,6 +163,33 @@ export const invitation = {
     ],
   },
 
+  /**
+   * لقطات متحركة داخل الأقسام (مثل الريل). كل لقطة: صورة أولى + فيديو طولي للجوال + فيديو عرضي للشاشات الكبيرة.
+   * الملفات بمجلد public/media/moments، وطريقة تجهيزها بملف docs/moments.md.
+   * enabled: false بتخفي اللقطة لحد ما تحط ملفاتها.
+   */
+  moments: {
+    // دخول القاعة: بيحل محل صورة القاعة بقسم «مكان الحفل». بيشتغل مرة وبيوقف على آخر لقطة
+    venueEntrance: {
+      enabled: true,
+      poster: "/media/venue.jpg",
+      mobile: "/media/moments/venue-entrance-mobile.mp4",
+      desktop: "/media/moments/venue-entrance-desktop.mp4",
+      loop: false,
+    },
+    // الرقصة الأولى: لقطة بعرض الشاشة بعد البرنامج. فعّلها بعد ما تحط الملفات الثلاثة
+    firstDance: {
+      enabled: false,
+      titleAr: "رقصتنا الأولى",
+      captionAr: "على أنغام الدفوف، بين أهلنا وأحبّتنا",
+      poster: "/media/moments/first-dance-poster.jpg",
+      mobile: "/media/moments/first-dance-mobile.mp4",
+      desktop: "/media/moments/first-dance-desktop.mp4",
+      alt: "العروسان يرقصان رقصتهما الأولى تحت أضواء القاعة",
+      loop: true,
+    },
+  },
+
   music: { enabled: false, src: null as string | null, title: "" },
 
   theme: {

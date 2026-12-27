@@ -6,7 +6,7 @@ import Hero from "./Hero";
 import Letter from "./Letter";
 import SaveTheDate from "./SaveTheDate";
 import Rsvp from "./Rsvp";
-import { Countdown, DressCode, Faq, Schedule, Venue, Wishes } from "./Sections";
+import { Countdown, DressCode, Faq, FirstDance, Schedule, Venue, Wishes } from "./Sections";
 import { LaceEdge } from "./Reveal";
 
 export default function Invitation() {
@@ -64,6 +64,7 @@ export default function Invitation() {
       <LaceEdge flip />
       <SaveTheDate />
       <Schedule />
+      <FirstDance />
       <Venue />
       <DressCode />
       <Wishes />

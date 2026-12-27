@@ -5,6 +5,33 @@ import { invitation } from "@/invitation.config";
 import { eventEnd, eventStart } from "@/lib/dates";
 import Reveal, { SectionTitle, useInView } from "./Reveal";
 import { prefersReducedMotion, useScrollProgress } from "./useScroll";
+import LoopVideo from "./LoopVideo";
+
+/** لقطة الرقصة الأولى: فيديو بعرض الشاشة مع عنوان فوقه، بيتحرك شوي مع السكرول */
+export function FirstDance() {
+  const m = invitation.moments.firstDance;
+  const innerRef = useRef<HTMLDivElement>(null);
+  const textRef = useRef<HTMLDivElement>(null);
+  const ref = useScrollProgress<HTMLElement>((p) => {
+    if (innerRef.current) innerRef.current.style.transform = `scale(${1.12 - p * 0.12})`;
+    if (textRef.current) textRef.current.style.transform = `translate3d(0, ${(0.5 - p) * 40}px, 0)`;
+  }, { start: 1, end: -0.2 });
+  if (!m.enabled) return null;
+  return (
+    <section ref={ref} className="relative h-[88svh] min-h-[520px] overflow-hidden bg-[#1a0207]">
+      <div ref={innerRef} className="absolute inset-0 will-change-transform">
+        <LoopVideo poster={m.poster} mobile={m.mobile} desktop={m.desktop} alt={m.alt} loop={m.loop} className="h-full w-full" />
+      </div>
+      <div className="absolute inset-0 bg-gradient-to-b from-[#1a0207]/70 via-transparent to-[#1a0207]/85" aria-hidden />
+      <div ref={textRef} className="absolute inset-x-0 bottom-[12%] px-6 text-center will-change-transform">
+        <Reveal>
+          <h2 className="gold-glow font-display text-5xl font-bold text-[#f6e3bb] sm:text-6xl">{m.titleAr}</h2>
+          <p className="mt-3 text-lg text-ivory/90">{m.captionAr}</p>
+        </Reveal>
+      </div>
+    </section>
+  );
+}
 
 function ScheduleItem({ item }: { item: (typeof invitation.schedule)[number] }) {
   const { ref, inView } = useInView<HTMLLIElement>(0.5);
@@ -80,7 +107,13 @@ export function Venue() {
         <Reveal>
           <figure ref={frameRef} className="gold-frame overflow-hidden rounded-sm shadow-[0_35px_70px_rgba(0,0,0,.6)]">
             <div ref={imgRef} className="will-change-transform">
-              <Image src={media.venue} alt={media.venueAlt} width={1600} height={1200} sizes="(max-width:768px) 92vw, 768px" className="h-auto w-full object-cover" loading="lazy" />
+              {invitation.moments.venueEntrance.enabled ? (
+                <LoopVideo poster={invitation.moments.venueEntrance.poster} mobile={invitation.moments.venueEntrance.mobile}
+                  desktop={invitation.moments.venueEntrance.desktop} alt={media.venueAlt}
+                  loop={invitation.moments.venueEntrance.loop} className="aspect-[4/3] w-full" />
+              ) : (
+                <Image src={media.venue} alt={media.venueAlt} width={1600} height={1200} sizes="(max-width:768px) 92vw, 768px" className="h-auto w-full object-cover" loading="lazy" />
+              )}
             </div>
           </figure>
         </Reveal>

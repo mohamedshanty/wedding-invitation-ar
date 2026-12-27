@@ -1,8 +1,8 @@
 "use client";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import Image from "next/image";
 import { invitation } from "@/invitation.config";
-import { range, useScrollProgress, useStickyScene } from "./useScroll";
+import { prefersReducedMotion, range, useScrollProgress } from "./useScroll";
 
 /**
  * الرسالة بالظرف، مربوطة بالسكرول:
@@ -11,7 +11,7 @@ import { range, useScrollProgress, useStickyScene } from "./useScroll";
  * الكرت محطوط تحت وجه الظرف، وأسفله مقصوص بـ clip-path فما بيبين تحت الظرف أبدًا.
  */
 // كل طبقة من الظرف بتتحرك لحالها (مش الظرف كامل) عشان الكرت يقدر يكون بين الطبقات
-const ENV_LAYER = { transform: "translate3d(0, var(--env-y, 0px), 0)" } as const;
+const ENV_LAYER = {} as const;
 
 export default function Letter() {
   const { copy, couple, media } = invitation;
@@ -26,56 +26,93 @@ export default function Letter() {
     if (bgRef.current) bgRef.current.style.transform = `translate3d(0, ${(p - 0.5) * -14}%, 0) scale(1.18)`;
   }, { start: 1, end: -1 });
 
-  const { wrapRef, stageRef } = useStickyScene((p, sticky) => {
-    const card = cardRef.current;
-    const env = envRef.current;
-    const stage = stageRef.current;
-    if (!card || !env || !stage) return;
-    const vh = window.innerHeight;
-    // D: قدّيش من الكرت مخبّى جوّا الظرف وهو مسكّر
-    const D = Math.max(0, card.offsetHeight - env.offsetHeight * 0.62 + 14);
-    const ease = (t: number) => 1 - Math.pow(1 - t, 3);
-    let seal: number, closed: number, opened: number;
-    let cardY: number, envY: number, hidden: number;
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const sceneRef = useRef<HTMLDivElement>(null);
 
-    if (sticky || p >= 1) {
-      // المشهد ثابت بنص الشاشة: الكرت والظرف بيتحركوا عكس بعض، فالمشهد بيضل بالنص
-      seal = range(p, 0, 0.2);
-      closed = range(p, 0.1, 0.36);
-      opened = range(p, 0.34, 0.52);
-      hidden = D * (1 - ease(range(p, 0.48, 1)));
-      cardY = hidden / 2;
-      envY = -hidden / 2;
-    } else {
-      // الكرت أطول من الشاشة (جوال): الظرف بيوقف مكانه عالشاشة والكرت بيطلع منه لفوق مع السكرول
-      const A = vh * 0.42; // وين بيوقف أعلى الظرف عالشاشة
-      const layoutTop = stage.getBoundingClientRect().top + env.offsetTop;
-      const e = range(vh * 0.95 - (layoutTop - D), 0, vh * 0.95 - A);
-      seal = range(e, 0, 0.35);
-      closed = range(e, 0.2, 0.7);
-      opened = range(e, 0.65, 1);
-      const rise = D > 0 ? range(A + D - layoutTop, 0, D) : 1;
-      hidden = D * (1 - rise);
-      cardY = 0;
-      envY = -hidden;
-    }
+  // الظرف بيبدأ مسكّر، والقسم بيثبت عالشاشة لحد ما تخلص الحركة كلها:
+  // الختم بيختفي ← الغطا بيفتح ← الكرت بيطلع من الظرف ← (لو الكرت أطول من الشاشة) بيكمل لفوق، وبعدها السكرول عادي.
+  useEffect(() => {
+    const wrap = wrapRef.current, stage = stageRef.current, scene = sceneRef.current;
+    const card = cardRef.current, env = envRef.current;
+    if (!wrap || !stage || !scene || !card || !env) return;
+    const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+    const reduced = prefersReducedMotion();
+    let vh = 0, Hc = 0, envTop = 0, He = 0, D = 0, S0 = 0, S1 = 0, Danim = 1, extra = 0;
+    let raf = 0;
 
-    env.style.setProperty("--env-y", `${envY}px`);
-    card.style.transform = `translate3d(0, ${cardY}px, 0)`;
-    card.style.clipPath = `inset(0 0 ${hidden}px 0)`;
-    if (sealRef.current) {
-      sealRef.current.style.opacity = String(1 - seal);
-      sealRef.current.style.transform = `translate(-50%, calc(-50% + ${envY}px)) scale(${1 + seal * 0.18})`;
-    }
-    if (flapClosedRef.current) {
-      flapClosedRef.current.style.transform = `translate3d(0, ${envY}px, 0) perspective(1200px) rotateX(${closed * 90}deg)`;
-      flapClosedRef.current.style.visibility = closed >= 1 ? "hidden" : "visible";
-    }
-    if (flapOpenRef.current) {
-      flapOpenRef.current.style.transform = `translate3d(0, ${envY}px, 0) perspective(1200px) rotateX(${(1 - opened) * -90}deg)`;
-      flapOpenRef.current.style.visibility = opened <= 0 ? "hidden" : "visible";
-    }
-  }, 1.2);
+    const layout = () => {
+      vh = window.innerHeight;
+      Hc = card.offsetHeight;
+      envTop = env.offsetTop;
+      He = env.offsetHeight;
+      D = Math.max(0, envTop + 8 - card.offsetTop); // قدّيش لازم ينزل الكرت عشان يكون كله جوّا الظرف
+      const Hf = envTop + He; // طول المشهد لما الكرت يطلع
+      const pad = Math.max(16, vh * 0.04);
+      S0 = vh / 2 - (envTop + He / 2); // الظرف المسكّر بنص الشاشة
+      S1 = Hf <= vh - pad * 2 ? (vh - Hf) / 2 : pad;
+      extra = Math.max(0, S1 + Hf - (vh - pad));
+      Danim = vh * 1.3;
+      if (reduced) {
+        wrap.style.height = "";
+        stage.style.position = "relative";
+        stage.style.height = "auto";
+        scene.style.position = "relative";
+        scene.style.transform = "";
+        return;
+      }
+      wrap.style.height = `${vh + Danim + extra}px`;
+    };
+
+    const apply = (a: number, e: number) => {
+      const seal = range(a, 0.02, 0.16);
+      const closed = range(a, 0.12, 0.34);
+      const opened = range(a, 0.3, 0.46);
+      const rise = ease(range(a, 0.44, 1));
+      const cardY = D * (1 - rise);
+      const S = S0 + (S1 - S0) * rise - e;
+      scene.style.transform = `translate3d(0, ${S}px, 0)`;
+      card.style.transform = `translate3d(0, ${cardY}px, 0)`;
+      // الكرت ما بيبين تحت الظرف، وما بيبين أبدًا والغطا مسكّر
+      const below = Math.max(0, card.offsetTop + cardY + Hc - (envTop + He) + 4);
+      card.style.clipPath = `inset(0 0 ${below}px 0)`;
+      card.style.visibility = closed > 0.4 ? "visible" : "hidden";
+      if (sealRef.current) {
+        sealRef.current.style.opacity = String(1 - seal);
+        sealRef.current.style.transform = `translate(-50%, -50%) scale(${1 + seal * 0.18})`;
+      }
+      if (flapClosedRef.current) {
+        flapClosedRef.current.style.transform = `perspective(1200px) rotateX(${closed * 90}deg)`;
+        flapClosedRef.current.style.visibility = closed >= 1 ? "hidden" : "visible";
+      }
+      if (flapOpenRef.current) {
+        flapOpenRef.current.style.transform = `perspective(1200px) rotateX(${(1 - opened) * -90}deg)`;
+        flapOpenRef.current.style.visibility = opened <= 0 ? "hidden" : "visible";
+      }
+    };
+
+    const measure = () => {
+      raf = 0;
+      if (reduced) { apply(1, 0); scene.style.transform = ""; card.style.transform = ""; return; }
+      const sc = Math.min(Danim + extra, Math.max(0, -wrap.getBoundingClientRect().top));
+      apply(Math.min(1, sc / Danim), Math.max(0, sc - Danim));
+    };
+    const onScroll = () => { if (!raf) raf = requestAnimationFrame(measure); };
+    const onResize = () => { layout(); measure(); };
+
+    layout();
+    measure();
+    const ro = new ResizeObserver(onResize);
+    ro.observe(card);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onResize);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onResize);
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }, []);
 
   return (
     <section ref={sectionRef} className="relative overflow-clip py-16 sm:py-24">
@@ -89,7 +126,8 @@ export default function Letter() {
       <div className="absolute inset-0 bg-wine/45" aria-hidden />
 
       <div ref={wrapRef} className="relative">
-      <div ref={stageRef} className="relative mx-auto w-full max-w-xl px-5">
+      <div ref={stageRef} className="sticky top-0 h-svh">
+      <div ref={sceneRef} className="absolute inset-x-0 top-0 mx-auto w-full max-w-xl px-5 will-change-transform">
         {/* الكرت: نص حقيقي بيكبر مع الكلام */}
         <article ref={cardRef} className="paper relative z-20 mx-auto w-[86%] rounded-[4px] px-6 py-10 text-center will-change-transform sm:px-11 sm:py-12">
           <div className="pointer-events-none absolute inset-2.5 border border-[#b98a4a]/60" aria-hidden />
@@ -122,6 +160,7 @@ export default function Letter() {
             <Image src={media.seal} alt="" width={160} height={160} className="h-auto w-full drop-shadow-[0_10px_20px_rgba(0,0,0,.55)]" />
           </div>
         </div>
+      </div>
       </div>
       </div>
     </section>

@@ -5,6 +5,7 @@ import Cover from "./Cover";
 import Hero from "./Hero";
 import Letter from "./Letter";
 import SaveTheDate from "./SaveTheDate";
+import RingsStory from "./RingsStory";
 import Rsvp from "./Rsvp";
 import { Countdown, DressCode, Faq, FirstDance, Schedule, Venue, Wishes } from "./Sections";
 import { LaceEdge } from "./Reveal";
@@ -61,6 +62,7 @@ export default function Invitation() {
       <Hero opened={opened} />
       <LaceEdge />
       <Letter />
+      <RingsStory />
       <LaceEdge flip />
       <SaveTheDate />
       <Schedule />

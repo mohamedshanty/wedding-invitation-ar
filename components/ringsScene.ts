@@ -75,9 +75,9 @@ export function createRingsScene(canvas: HTMLCanvasElement, opts: { idle: boolea
   rim.position.set(-4, -1, -3);
   scene.add(rim);
 
-  const yellowGold = new THREE.MeshStandardMaterial({ color: 0xe6b866, metalness: 1, roughness: 0.18, envMapIntensity: 1.2 });
-  const roseGold = new THREE.MeshStandardMaterial({ color: 0xe8a98c, metalness: 1, roughness: 0.16, envMapIntensity: 1.25 });
-  const diamond = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0, roughness: 0, envMapIntensity: 3.2, flatShading: true });
+  const yellowGold = new THREE.MeshStandardMaterial({ color: 0xe6b866, metalness: 1, roughness: 0.18, envMapIntensity: 1.2, transparent: true });
+  const roseGold = new THREE.MeshStandardMaterial({ color: 0xe8a98c, metalness: 1, roughness: 0.16, envMapIntensity: 1.25, transparent: true });
+  const diamond = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0, roughness: 0, envMapIntensity: 3.2, flatShading: true, transparent: true });
 
   const R = 1;
   const groomGeo = bandGeometry(R, 0.42, 0.16);
@@ -134,16 +134,17 @@ export function createRingsScene(canvas: HTMLCanvasElement, opts: { idle: boolea
     const narrow = aspect < 0.8;
 
     // حجم الخاتم وهو ماشي: صغير على الطرف. وبالنهاية: أكبر بالنص
-    const sEdge = minHalf * (narrow ? 0.3 : 0.22);
+    const sEdge = minHalf * (narrow ? 0.26 : 0.2);
     const sEnd = minHalf * (narrow ? 0.42 : 0.5);
     const come = ease(range(finale, 0.05, 0.75));
     const turn = ease(range(finale, 0.5, 1));
 
-    // على الجوال: الخاتم على حافة الشاشة ونصه برّا. على الشاشات العريضة: بالهامش جنب الكلام
-    const wave = page * Math.PI * 2 * 2.5;
-    const edgeX = aspect < 1.1 ? halfW + sEdge * 0.25 : halfW - sEdge * 1.5;
-    edgeA.set(-edgeX, Math.sin(wave) * halfH * 0.45 + halfH * 0.1, 0);
-    edgeB.set(edgeX, Math.sin(wave + Math.PI * 0.8) * halfH * 0.45 - halfH * 0.1, 0);
+    // مسار حر لكل خاتم على كل الشاشة (منحنى ليساجو بترددات مختلفة)، فبيتقاطعوا وبيمرّوا بالنص وعلى الأطراف
+    const T = page * Math.PI * 2;
+    const ax = halfW * (narrow ? 0.78 : 0.8);
+    const ay = halfH * 0.72;
+    edgeA.set(Math.sin(T * 1.3 - 1.1) * ax, Math.sin(T * 2.1 + 0.6) * ay, Math.sin(T * 1.7) * 1.4);
+    edgeB.set(Math.sin(T * 1.7 + 1.9) * ax, Math.sin(T * 1.6 - 2.2) * ay, Math.sin(T * 1.2 + 2) * 1.4);
 
     // وين بيلتقوا بالنهاية: فوق نص الشاشة شوي، والكلام تحتهم
     const meetY = halfH * (narrow ? 0.28 : 0.26);
@@ -181,6 +182,14 @@ export function createRingsScene(canvas: HTMLCanvasElement, opts: { idle: boolea
       bHolder.position.y -= meetY;
     }
 
+    // بالنص (فوق الكلام) الخاتم بيخف، عشان الكلام يضل مقروء. بالنهاية بيرجع كامل
+    const fade = (x: number) => {
+      const c = 1 - Math.min(1, Math.abs(x) / (halfW * 0.75));
+      return 1 - 0.6 * c * (1 - come);
+    };
+    yellowGold.opacity = fade(gHolder.position.x);
+    roseGold.opacity = fade(bHolder.position.x);
+    diamond.opacity = roseGold.opacity;
     const show = journey || come > 0;
     gHolder.visible = show;
     bHolder.visible = show;

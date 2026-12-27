@@ -203,9 +203,7 @@ export const invitation = {
       frames: {
         enabled: true,
         count: 48,
-        // مؤقتًا: الجوال بياخد صور الديسكتوب (مقصوصة على الطول) لحد ما توصل النسخة الطولية.
-        // لما توصل: bash scripts/make-dance-frames.sh dance-vertical.mp4 dance-horizontal.mp4 ورجّع المسار لـ dance/mobile
-        mobile: "/media/moments/dance/desktop/{n}.webp",
+        mobile: "/media/moments/dance/mobile/{n}.webp",
         desktop: "/media/moments/dance/desktop/{n}.webp",
         hintDesktop: "حرّكوا الماوس… ويرقصان",
         hintTouch: "اسحبوا بإصبعكم… ويرقصان",

@@ -89,6 +89,10 @@ export function RingsPromise({ id }: { id: string }) {
   const r = invitation.rings;
   const ref = useRef<HTMLDivElement>(null);
   const [shown, setShown] = useState(false);
+  const [fallback, setFallback] = useState(false);
+  useEffect(() => {
+    setFallback(!document.createElement("canvas").getContext("webgl2"));
+  }, []);
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -107,6 +111,11 @@ export function RingsPromise({ id }: { id: string }) {
       <div className="sticky top-0 flex h-svh flex-col items-center justify-end overflow-hidden px-6 pb-[14svh] text-center">
         <div aria-hidden className="pointer-events-none absolute inset-0"
           style={{ background: "radial-gradient(ellipse 60% 45% at 50% 34%, rgba(200,150,80,.16), transparent 70%)" }} />
+        {fallback && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={invitation.media.svg.dayRing} alt="" aria-hidden
+            className={`absolute left-1/2 top-[30%] h-48 w-48 -translate-x-1/2 -translate-y-1/2 transition-opacity duration-1000 ${shown ? "opacity-80" : "opacity-0"}`} />
+        )}
         <div className={`relative transition-all duration-1000 ${shown ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0"}`}>
           <p className="gold-glow font-display text-4xl font-bold text-[#f6e3bb] sm:text-5xl">{r.title}</p>
           <p className="mx-auto mt-4 max-w-sm text-lg leading-relaxed text-ivory/85">{r.body}</p>

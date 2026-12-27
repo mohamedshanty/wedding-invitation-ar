@@ -68,7 +68,7 @@ export default function SaveTheDate() {
       el.style.opacity = String(1 - range(t, 0.55, 1));
       el.style.visibility = t >= 1 ? "hidden" : "visible";
     });
-    const isDone = p >= 0.88;
+    const isDone = p >= 0.84;
     if (isDone !== doneRef.current) { doneRef.current = isDone; setDone(isDone); }
   }, 1.3);
 

@@ -30,7 +30,7 @@ function CountUp({ value }: { value: number }) {
     let raf = 0;
     const t0 = performance.now();
     const tick = (t: number) => {
-      const k = Math.min(1, (t - t0) / 1600);
+      const k = Math.min(1, Math.max(0, (t - t0) / 1600));
       setShown(Math.round(value * (1 - Math.pow(1 - k, 3))));
       if (k < 1) raf = requestAnimationFrame(tick);
     };

@@ -10,6 +10,9 @@ import { range, useScrollProgress, useStickyScene } from "./useScroll";
  * ترتيب الطبقات (من ورا لقدّام): ظهر الظرف، الغطا المفتوح، الكرت، وجه الظرف، الغطا المسكّر، الختم.
  * الكرت محطوط تحت وجه الظرف، وأسفله مقصوص بـ clip-path فما بيبين تحت الظرف أبدًا.
  */
+// كل طبقة من الظرف بتتحرك لحالها (مش الظرف كامل) عشان الكرت يقدر يكون بين الطبقات
+const ENV_LAYER = { transform: "translate3d(0, var(--env-y, 0px), 0)" } as const;
+
 export default function Letter() {
   const { copy, couple, media } = invitation;
   const bgRef = useRef<HTMLDivElement>(null);
@@ -24,44 +27,53 @@ export default function Letter() {
   }, { start: 1, end: -1 });
 
   const { wrapRef, stageRef } = useStickyScene((p, sticky) => {
-    let seal: number, closed: number, opened: number, rise: number;
+    const card = cardRef.current;
+    const env = envRef.current;
+    const stage = stageRef.current;
+    if (!card || !env || !stage) return;
+    const vh = window.innerHeight;
+    // D: قدّيش من الكرت مخبّى جوّا الظرف وهو مسكّر
+    const D = Math.max(0, card.offsetHeight - env.offsetHeight * 0.62 + 14);
+    const ease = (t: number) => 1 - Math.pow(1 - t, 3);
+    let seal: number, closed: number, opened: number;
+    let cardY: number, envY: number, hidden: number;
+
     if (sticky || p >= 1) {
+      // المشهد ثابت بنص الشاشة: الكرت والظرف بيتحركوا عكس بعض، فالمشهد بيضل بالنص
       seal = range(p, 0, 0.2);
       closed = range(p, 0.1, 0.36);
       opened = range(p, 0.34, 0.52);
-      rise = range(p, 0.48, 1);
+      hidden = D * (1 - ease(range(p, 0.48, 1)));
+      cardY = hidden / 2;
+      envY = -hidden / 2;
     } else {
-      // الشاشة أقصر من المشهد (جوال قصير): الحركة مربوطة بموضع الظرف نفسه.
-      // الغطا بيفتح لما الظرف يدخل الشاشة، وبعدها الكرت بيطلع مع استمرار السكرول.
-      const vh = window.innerHeight;
-      const envTop = envRef.current?.getBoundingClientRect().top ?? vh;
-      const e = range(vh * 0.95 - envTop, 0, vh * 0.3);
+      // الكرت أطول من الشاشة (جوال): الظرف بيوقف مكانه عالشاشة والكرت بيطلع منه لفوق مع السكرول
+      const A = vh * 0.42; // وين بيوقف أعلى الظرف عالشاشة
+      const layoutTop = stage.getBoundingClientRect().top + env.offsetTop;
+      const e = range(vh * 0.95 - (layoutTop - D), 0, vh * 0.95 - A);
       seal = range(e, 0, 0.35);
       closed = range(e, 0.2, 0.7);
       opened = range(e, 0.65, 1);
-      rise = range(vh * 0.65 - envTop, 0, vh * 0.45);
+      const rise = D > 0 ? range(A + D - layoutTop, 0, D) : 1;
+      hidden = D * (1 - rise);
+      cardY = 0;
+      envY = -hidden;
     }
-    const ease = (t: number) => 1 - Math.pow(1 - t, 3);
 
+    env.style.setProperty("--env-y", `${envY}px`);
+    card.style.transform = `translate3d(0, ${cardY}px, 0)`;
+    card.style.clipPath = `inset(0 0 ${hidden}px 0)`;
     if (sealRef.current) {
       sealRef.current.style.opacity = String(1 - seal);
-      sealRef.current.style.transform = `translate(-50%, -50%) scale(${1 + seal * 0.18})`;
+      sealRef.current.style.transform = `translate(-50%, calc(-50% + ${envY}px)) scale(${1 + seal * 0.18})`;
     }
     if (flapClosedRef.current) {
-      flapClosedRef.current.style.transform = `rotateX(${closed * 90}deg)`;
+      flapClosedRef.current.style.transform = `translate3d(0, ${envY}px, 0) perspective(1200px) rotateX(${closed * 90}deg)`;
       flapClosedRef.current.style.visibility = closed >= 1 ? "hidden" : "visible";
     }
     if (flapOpenRef.current) {
-      flapOpenRef.current.style.transform = `rotateX(${(1 - opened) * -90}deg)`;
+      flapOpenRef.current.style.transform = `translate3d(0, ${envY}px, 0) perspective(1200px) rotateX(${(1 - opened) * -90}deg)`;
       flapOpenRef.current.style.visibility = opened <= 0 ? "hidden" : "visible";
-    }
-    const card = cardRef.current;
-    const env = envRef.current;
-    if (card && env) {
-      const overlap = env.offsetHeight * 0.62; // جزء الكرت اللي جوّا الظرف وهو طالع
-      const down = Math.max(0, (card.offsetHeight - overlap + 14) * (1 - ease(rise)));
-      card.style.transform = `translate3d(0, ${down}px, 0)`;
-      card.style.clipPath = `inset(0 0 ${down}px 0)`;
     }
   }, 1.2);
 
@@ -97,12 +109,12 @@ export default function Letter() {
         </article>
 
         {/* الظرف: ما بيعمل stacking context عشان ترتيب z-index يشتغل مع الكرت */}
-        <div ref={envRef} className="envelope-scene relative mt-[-41.6%] w-full" style={{ aspectRatio: "1400 / 940" }} aria-hidden>
-          <Image src={media.envelope.back} alt="" fill sizes="(max-width:640px) 92vw, 576px" className="z-10 object-contain drop-shadow-[0_35px_45px_rgba(0,0,0,.6)]" />
+        <div ref={envRef} className="relative mt-[-41.6%] w-full" style={{ aspectRatio: "1400 / 940" }} aria-hidden>
+          <Image src={media.envelope.back} alt="" fill sizes="(max-width:640px) 92vw, 576px" className="z-10 object-contain drop-shadow-[0_35px_45px_rgba(0,0,0,.6)]" style={ENV_LAYER} />
           <div ref={flapOpenRef} className="flap-open absolute inset-x-0 bottom-full z-[15] w-full" style={{ aspectRatio: "1400 / 620" }}>
             <Image src={media.envelope.flapOpen} alt="" fill sizes="(max-width:640px) 92vw, 576px" className="object-contain" />
           </div>
-          <Image src={media.envelope.front} alt="" fill sizes="(max-width:640px) 92vw, 576px" className="z-30 object-contain" />
+          <Image src={media.envelope.front} alt="" fill sizes="(max-width:640px) 92vw, 576px" className="z-30 object-contain" style={ENV_LAYER} />
           <div ref={flapClosedRef} className="flap-closed absolute inset-x-0 top-0 z-40 w-full" style={{ aspectRatio: "1400 / 620" }}>
             <Image src={media.envelope.flapClosed} alt="" fill sizes="(max-width:640px) 92vw, 576px" className="object-contain" />
           </div>

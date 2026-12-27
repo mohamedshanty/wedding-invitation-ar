@@ -42,8 +42,6 @@ body.locked { overflow: hidden; height: 100svh; }
 .listening { animation: pulse-ring 1.4s ease-out infinite; }
 
 /* الظرف */
-.envelope-scene { perspective: 1200px; }
-.envelope-scene { transform-style: flat; }
 /* الحركة كلها بالجافاسكربت مع السكرول، فما في transitions هون */
 .flap-closed { transform-origin: top center; backface-visibility: hidden; will-change: transform; }
 .flap-open { transform-origin: bottom center; backface-visibility: hidden; will-change: transform; transform: rotateX(-90deg); visibility: hidden; }

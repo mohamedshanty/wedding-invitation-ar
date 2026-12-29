@@ -30,8 +30,6 @@ body.locked { overflow: hidden; height: 100svh; }
 .reveal-tilt.in { transform: rotate(-.6deg); }
 
 /* الغلاف والهيرو */
-@keyframes heroLine { from { opacity: 0; transform: translateY(22px); filter: blur(6px); } to { opacity: 1; transform: none; filter: blur(0); } }
-.hero-in .hero-line { animation: heroLine 1.1s cubic-bezier(.22,1,.36,1) both; }
 @keyframes breathe { 0%,100% { transform: scale(1); } 50% { transform: scale(1.045); } }
 .breathe { animation: breathe 3.2s ease-in-out infinite; }
 @keyframes cue { 0%,100% { transform: translateY(0); opacity: .9; } 50% { transform: translateY(8px); opacity: .45; } }
@@ -42,9 +40,11 @@ body.locked { overflow: hidden; height: 100svh; }
 .listening { animation: pulse-ring 1.4s ease-out infinite; }
 
 /* الظرف */
-/* الحركة كلها بالجافاسكربت مع السكرول، فما في transitions هون */
-.flap-closed { transform-origin: top center; backface-visibility: hidden; will-change: transform; }
-.flap-open { transform-origin: bottom center; backface-visibility: hidden; will-change: transform; transform: rotateX(-90deg); visibility: hidden; }
+.envelope-scene { perspective: 1200px; }
+.letter-rise { transform: translateY(16%) ; opacity: .25; transition: transform 1.5s cubic-bezier(.22,1,.36,1) .25s, opacity 1s ease .25s; }
+.in .letter-rise, .letter-rise.in { transform: translateY(0); opacity: 1; }
+.flap-open { transform-origin: top center; transform: rotateX(0deg); transition: transform 1.2s cubic-bezier(.22,1,.36,1); }
+.in .flap-open { transform: rotateX(38deg); }
 
 /* التقويم القلّاب */
 .cal-scene { perspective: 1400px; }
@@ -52,23 +52,6 @@ body.locked { overflow: hidden; height: 100svh; }
 .cal-page.flipped { transform: rotateX(-102deg); opacity: 0; pointer-events: none; }
 @keyframes ringDraw { from { transform: scale(1.5) rotate(-8deg); opacity: 0; } to { transform: scale(1) rotate(-3deg); opacity: 1; } }
 .day-ring { animation: ringDraw .7s cubic-bezier(.22,1,.36,1) both; }
-
-/* عناوين الأقسام: كلمة كلمة، والفاصل بيترسم */
-.title-word { display: inline-block; opacity: 0; transform: translateY(.5em); filter: blur(4px); transition: opacity .8s ease, transform .9s cubic-bezier(.22,1,.36,1), filter .8s ease; }
-.in .title-word { opacity: 1; transform: none; filter: blur(0); }
-.title-rule { transform: scaleX(0); transition: transform 1.1s cubic-bezier(.22,1,.36,1) .35s; }
-.in .title-rule { transform: scaleX(1); }
-
-/* البرنامج: خط ذهبي بيترسم، والبنود بتدخل من الجنب */
-.sched-line { transform-origin: top center; transform: scaleY(0); will-change: transform; }
-.sched-item { opacity: 0; transform: translateX(28px); transition: opacity .8s ease, transform .9s cubic-bezier(.22,1,.36,1); }
-.sched-item.in { opacity: 1; transform: none; }
-.sched-dot { transition: background-color .6s ease .2s, box-shadow .6s ease .2s; }
-.sched-item.in .sched-dot { background-color: var(--gold); box-shadow: 0 0 0 5px rgba(217,180,124,.18), 0 0 16px rgba(217,180,124,.55); }
-
-/* زر الرد العائم */
-.float-cta { transition: opacity .45s ease, transform .55s cubic-bezier(.22,1,.36,1); }
-.float-cta.hide { opacity: 0; transform: translate(-50%, 140%); pointer-events: none; }
 
 /* نموذج */
 .field { @apply w-full rounded-xl border border-[#8f1426]/25 bg-white/60 px-4 py-3 text-[#3d0a14] placeholder:text-[#3d0a14]/40 outline-none transition focus:border-[#8f1426]/70 focus:ring-2 focus:ring-[#d9b47c]/50; }
@@ -79,9 +62,40 @@ details.faq[open] .faq-plus { transform: rotate(45deg); }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .reveal, .title-word, .title-rule, .sched-item, .sched-line { transition: none !important; opacity: 1 !important; transform: none !important; filter: none !important; }
-  .flap-closed { visibility: hidden !important; }
-  .flap-open { visibility: visible !important; transform: none !important; }
-  .breathe, .scroll-cue, .listening, .fade-up, .day-ring, .hero-in .hero-line { animation: none !important; }
-  .float-cta { transition: none !important; }
+  .reveal, .letter-rise, .cal-page, .flap-open { transition: none !important; opacity: 1 !important; transform: none !important; }
+  .breathe, .scroll-cue, .listening, .fade-up, .day-ring { animation: none !important; }
 }
+
+/* ستارة الافتتاح: نصفان مخمليان بملء الشاشة ينفتحان عن فيديو الرقصة */
+.stage-curtain { position:absolute; top:0; bottom:0; width:52%; z-index:10; pointer-events:none;
+  background:
+    linear-gradient(to bottom, rgba(0,0,0,.45), transparent 18%, transparent 82%, rgba(0,0,0,.55)),
+    repeating-linear-gradient(90deg,#2b0410 0 16px,#5c0a1c 16px 34px,#8f1426 34px 48px,#4a0915 48px 66px,#1a0207 66px 82px);
+  transition: transform 2s cubic-bezier(.65,.05,.25,1) .1s; will-change: transform; }
+.stage-curtain-start { left:0; box-shadow: inset -34px 0 44px rgba(0,0,0,.7), 18px 0 34px rgba(0,0,0,.45); }
+.stage-curtain-end { right:0; box-shadow: inset 34px 0 44px rgba(0,0,0,.7), -18px 0 34px rgba(0,0,0,.45); }
+.stage-curtain-start.open { transform: translateX(-92%) scaleX(.32); transform-origin:left center; }
+.stage-curtain-end.open { transform: translateX(92%) scaleX(.32); transform-origin:right center; }
+.stage-valance { position:absolute; top:0; left:0; right:0; height:9svh; z-index:11; pointer-events:none;
+  background:
+    radial-gradient(ellipse 90px 46px at 60px 0, #8f1426 62%, transparent 63%),
+    repeating-linear-gradient(90deg,#2b0410 0 16px,#5c0a1c 16px 34px,#8f1426 34px 48px,#4a0915 48px 66px);
+  background-size:120px 100%, auto; box-shadow:0 16px 30px rgba(0,0,0,.55); }
+
+/* خلفية بيضاء منقشة بورود على الأطراف */
+.floral-light { color:#3d0a14; background-color:#fbf6ee;
+  background-image:
+    linear-gradient(to right, rgba(251,246,238,0) 0, rgba(251,246,238,.93) 190px, rgba(251,246,238,.93) calc(100% - 190px), rgba(251,246,238,0) 100%), url("/media/textures/floral-fabric.webp"),
+    radial-gradient(ellipse at 50% 0%, rgba(217,180,124,.20), transparent 60%);
+  background-repeat: no-repeat, repeat, no-repeat;
+  background-size: cover, 520px auto, cover;
+  background-position: center, center, center; }
+@media (max-width:640px){ .floral-light{ background-size:cover,340px auto,cover; } }
+
+/* قماش مورّد حول بطاقة الرسالة */
+.floral-fabric { border:14px solid transparent;
+  border-image: url("/media/textures/floral-fabric.webp") 180 round;
+  background-color:#fdf8f0; }
+@media (max-width:640px){ .floral-fabric{ border-width:10px; } }
+
+@media (prefers-reduced-motion: reduce){ .stage-curtain{transition:none!important} }

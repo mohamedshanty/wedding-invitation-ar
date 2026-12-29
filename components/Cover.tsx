@@ -2,7 +2,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { invitation } from "@/invitation.config";
-import Glitter from "./Glitter";
 
 type Phase = "cover" | "listening" | "video" | "done";
 
@@ -15,7 +14,6 @@ export default function Cover({ onOpened }: { onOpened: () => void }) {
   const [phase, setPhase] = useState<Phase>("cover");
   const [isTouch, setIsTouch] = useState(false);
   const [videoSrc, setVideoSrc] = useState<string | null>(null);
-  const [guest, setGuest] = useState("");
   const streamRef = useRef<MediaStream | null>(null);
   const ctxRef = useRef<AudioContext | null>(null);
   const rafRef = useRef<number>(0);
@@ -25,8 +23,6 @@ export default function Cover({ onOpened }: { onOpened: () => void }) {
   useEffect(() => {
     setIsTouch(window.matchMedia("(pointer: coarse)").matches);
     setVideoSrc(window.innerWidth < 768 ? media.openingMobile : media.openingDesktop);
-    const q = new URLSearchParams(window.location.search);
-    setGuest((q.get("to") || q.get("name") || "").slice(0, 40));
   }, [media.openingMobile, media.openingDesktop]);
 
   const stopMic = useCallback(() => {
@@ -107,10 +103,9 @@ export default function Cover({ onOpened }: { onOpened: () => void }) {
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={media.cover} alt="" className="absolute inset-0 h-full w-full object-cover" fetchPriority="high" />
           </picture>
-          <Glitter active={phase !== "video"} />
           <button type="button" onClick={handleTap} aria-label={copy.cover.ariaLabel} className="absolute inset-0 z-10 h-full w-full cursor-pointer" />
           <div className="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-between px-6 py-[7svh] text-center">
-            <p className="fade-up text-lg font-light tracking-wide text-ivory/95 drop-shadow-[0_2px_10px_rgba(0,0,0,.7)] sm:text-xl">{guest ? `إلى ${guest}، ${copy.cover.line}` : copy.cover.line}</p>
+            <p className="fade-up text-lg font-light tracking-wide text-ivory/95 drop-shadow-[0_2px_10px_rgba(0,0,0,.7)] sm:text-xl">{copy.cover.line}</p>
             <div className={`relative ${phase === "listening" ? "listening rounded-full" : "breathe"}`}>
               <Image src={media.seal} alt="" width={190} height={190} priority className="h-40 w-40 drop-shadow-[0_18px_35px_rgba(0,0,0,.6)] sm:h-48 sm:w-48" />
               <span className="gold-glow absolute inset-0 flex items-center justify-center font-display text-5xl font-bold text-[#f3d9a8]">

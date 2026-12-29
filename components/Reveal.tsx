@@ -27,14 +27,21 @@ export default function Reveal({ children, className = "", tilt = false, delay =
   );
 }
 
-export function SectionTitle({ title, subtitle, dark = true }: { title: string; subtitle?: string; dark?: boolean }) {
+export function SectionTitle({ title, dark = true }: { title: string; dark?: boolean }) {
+  const { ref, inView } = useInView<HTMLDivElement>(0.4);
+  const words = title.split(" ");
   return (
-    <Reveal className="mb-10 text-center">
-      <h2 className={`font-display text-4xl font-bold sm:text-5xl ${dark ? "text-ivory gold-glow" : "text-[#4a0915]"}`}>{title}</h2>
-      {subtitle && <p className={`mt-3 text-lg ${dark ? "text-gold/90" : "text-[#8f1426]"}`}>{subtitle}</p>}
+    <div ref={ref} className={`mb-10 text-center ${inView ? "in" : ""}`}>
+      <h2 aria-label={title} className={`font-display text-4xl font-bold sm:text-5xl ${dark ? "text-ivory gold-glow" : "text-[#4a0915]"}`}>
+        {words.map((w, i) => (
+          <span key={i} aria-hidden className="title-word" style={{ transitionDelay: `${i * 110}ms` }}>
+            {w}{i < words.length - 1 ? "\u00a0" : ""}
+          </span>
+        ))}
+      </h2>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/media/svg/divider.svg" alt="" aria-hidden className="mx-auto mt-4 h-6 w-56 object-contain opacity-90" loading="lazy" />
-    </Reveal>
+      <img src="/media/svg/divider.svg" alt="" aria-hidden className="title-rule mx-auto mt-4 h-6 w-56 object-contain opacity-90" loading="lazy" />
+    </div>
   );
 }
 

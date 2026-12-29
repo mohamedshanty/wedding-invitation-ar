@@ -1,8 +1,9 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useRef, useState } from "react";
 import { invitation } from "@/invitation.config";
 import { downloadIcs, eventParts, fullDateAr, monthNameAr } from "@/lib/dates";
-import Reveal, { SectionTitle, useInView } from "./Reveal";
+import Reveal, { SectionTitle } from "./Reveal";
+import { range, useStickyScene } from "./useScroll";
 
 const WEEKDAYS_SAT_FIRST = ["السبت", "الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة"];
 const WEEKDAYS_SUN_FIRST = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
@@ -52,25 +53,31 @@ export default function SaveTheDate() {
     const total = p.year * 12 + p.month - (event.calendarMonthsBefore - i);
     return { year: Math.floor(total / 12), month: total % 12 };
   });
-  const { ref, inView } = useInView<HTMLDivElement>(0.35);
-  const [flipped, setFlipped] = useState(0);
-  const reduced = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const pageRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const [done, setDone] = useState(false);
+  const doneRef = useRef(false);
 
-  useEffect(() => {
-    if (!inView) return;
-    if (reduced) { setFlipped(months.length - 1); return; }
-    const timers = months.slice(0, -1).map((_, i) => setTimeout(() => setFlipped(i + 1), 650 + i * 780));
-    return () => timers.forEach(clearTimeout);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [inView]);
-
-  const done = flipped >= months.length - 1;
+  // الصفحات بتقلب مع السكرول: كل صفحة بتلف لفوق وبتختفي، وآخر صفحة (شهر العرس) بتضل
+  const { wrapRef, stageRef } = useStickyScene((p) => {
+    const flips = months.length - 1;
+    const q = range(p, 0.06, 0.82) * flips;
+    pageRefs.current.forEach((el, i) => {
+      if (!el || i >= flips) return;
+      const t = Math.min(1, Math.max(0, q - i));
+      el.style.transform = `rotateX(${-102 * t}deg)`;
+      el.style.opacity = String(1 - range(t, 0.55, 1));
+      el.style.visibility = t >= 1 ? "hidden" : "visible";
+    });
+    const isDone = p >= 0.84;
+    if (isDone !== doneRef.current) { doneRef.current = isDone; setDone(isDone); }
+  }, 1.3);
 
   return (
-    <section className="relative bg-velvet px-5 py-24 sm:py-28" style={{ backgroundImage: "radial-gradient(ellipse at 50% 0%, rgba(143,20,38,.55), transparent 65%)" }}>
-      <SectionTitle title={copy.saveTheDate.title} />
-      <Reveal className="mx-auto max-w-md">
-        <div ref={ref} className="cal-scene relative">
+    <section data-hide-cta className="relative bg-velvet px-5 py-24 sm:py-28" style={{ backgroundImage: "radial-gradient(ellipse at 50% 0%, rgba(143,20,38,.55), transparent 65%)" }}>
+      <div ref={wrapRef} className="relative">
+      <div ref={stageRef} className="mx-auto max-w-md">
+        <SectionTitle title={copy.saveTheDate.title} />
+        <div className="cal-scene relative">
           {/* رأس التقويم المكتبي */}
           <div className="relative z-30 flex items-center justify-between rounded-t-xl border border-gold/40 bg-[#2b0410] px-6 py-3 shadow-[0_18px_35px_rgba(0,0,0,.5)]">
             <span className="font-display text-2xl font-bold text-gold">{couple.groom.initialAr} {couple.joinerAr} {couple.bride.initialAr}</span>
@@ -85,14 +92,18 @@ export default function SaveTheDate() {
             {months.map((m, i) => {
               const isEvent = i === months.length - 1;
               return (
-                <div key={`${m.year}-${m.month}`} className={`cal-page absolute inset-0 ${i < flipped ? "flipped" : ""}`}
-                  style={{ zIndex: months.length - i }} aria-hidden={!isEvent}>
+                <div key={`${m.year}-${m.month}`} ref={(el) => { pageRefs.current[i] = el; }}
+                  className="cal-page absolute inset-0 will-change-transform"
+                  style={{ zIndex: months.length - i, transition: "none" }} aria-hidden={!isEvent}>
                   <MonthPage year={m.year} month={m.month} eventDay={isEvent ? p.day : null} showRing={isEvent && done} />
                 </div>
               );
             })}
           </div>
         </div>
+      </div>
+      </div>
+      <Reveal className="mx-auto max-w-md">
         <p className="mt-8 text-center text-lg leading-8 text-ivory">{fullDateAr()}</p>
         <p className="mt-1 text-center text-ivory/75">{invitation.venue.nameAr}</p>
         <div className="mt-6 text-center">

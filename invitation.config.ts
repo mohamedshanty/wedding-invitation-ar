@@ -163,6 +163,54 @@ export const invitation = {
     ],
   },
 
+  /**
+   * الخاتمين: بيمشوا على أطراف الشاشة من أول الصفحة لآخرها، وبقسم الوعد بآخر الصفحة بيتشابكوا.
+   */
+  rings: {
+    enabled: true,
+    title: "ووعدٌ واحد",
+    body: "مشى كلٌّ منّا دربه، حتى التقى الدربان. وهنا نبدأ معًا.",
+  },
+
+  /**
+   * لقطات متحركة داخل الأقسام (مثل الريل). كل لقطة: صورة أولى + فيديو طولي للجوال + فيديو عرضي للشاشات الكبيرة.
+   * الملفات بمجلد public/media/moments، وطريقة تجهيزها بملف docs/moments.md.
+   * enabled: false بتخفي اللقطة لحد ما تحط ملفاتها.
+   */
+  moments: {
+    // دخول القاعة: بيحل محل صورة القاعة بقسم «مكان الحفل». بيشتغل مرة وبيوقف على آخر لقطة
+    venueEntrance: {
+      enabled: true,
+      poster: "/media/venue.jpg",
+      mobile: "/media/moments/venue-entrance-mobile.mp4",
+      desktop: "/media/moments/venue-entrance-desktop.mp4",
+      loop: false,
+    },
+    // الرقصة الأولى: لقطة بعرض الشاشة بعد البرنامج. فعّلها بعد ما تحط الملفات الثلاثة
+    firstDance: {
+      enabled: true,
+      titleAr: "رقصتنا الأولى",
+      captionAr: "على أنغام الدفوف، بين أهلنا وأحبّتنا",
+      poster: "/media/moments/first-dance-poster.jpg",
+      mobile: "/media/moments/first-dance-mobile.mp4",
+      desktop: "/media/moments/first-dance-desktop.mp4",
+      alt: "العروسان يرقصان رقصتهما الأولى تحت أضواء القاعة",
+      loop: true,
+      /**
+       * بديل أحلى من الفيديو: سلسلة صور بتتحرك مع الماوس (وبالسحب على الجوال).
+       * لما تكون enabled بتاخد مكان الفيديو. الصور: 001.webp لـ048.webp بكل مجلد. التفاصيل بملف docs/moments.md.
+       */
+      frames: {
+        enabled: true,
+        count: 48,
+        mobile: "/media/moments/dance/mobile/{n}.webp",
+        desktop: "/media/moments/dance/desktop/{n}.webp",
+        hintDesktop: "حرّكوا الماوس… ويرقصان",
+        hintTouch: "اسحبوا بإصبعكم… ويرقصان",
+      },
+    },
+  },
+
   music: { enabled: false, src: null as string | null, title: "" },
 
   theme: {
@@ -178,8 +226,6 @@ export const invitation = {
     coverDesktop: "/media/cover-desktop.jpg",
     openingMobile: "/media/opening-mobile.mp4",
     openingDesktop: "/media/opening-desktop.mp4",
-    danceDesktop: "/media/dance-desktop.mp4",
-    danceMobile: "/media/dance-mobile.mp4",
     heroMobile: "/media/hero-mobile.jpg",
     heroDesktop: "/media/hero-desktop.jpg",
     seal: "/media/seal.webp",
